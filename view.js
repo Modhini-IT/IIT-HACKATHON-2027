@@ -1113,7 +1113,7 @@ function vCompareCharts(host, laneM, mixedM) {
     const a = laneM[spec.key], b = mixedM[spec.key];
     const card = make("div", "", { class: "cmp-chart", title: spec.note });
     const head = make("h4");
-    head.append(document.createTextNode(spec.label), make("small", spec.unit.trim()));
+    head.append(document.createTextNode(spec.label + " "), make("small", spec.unit.trim()));
     card.append(head);
     const peak = Math.max(0, vIsNum(a) ? a : 0, vIsNum(b) ? b : 0);
     for (const [label, cls, value] of [["Lane-based", "lane", a], ["Non-lane", "mixed", b]]) {

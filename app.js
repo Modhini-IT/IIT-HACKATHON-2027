@@ -332,7 +332,7 @@ function clickMap(x, y) {
         return nid;
       };
       draft.roads.push({ id, from: endpoint(start), to: endpoint(point), width: 7, endWidth: 7, lanes: 2, speed: 50, marks: true, bend: 0, median: 1, priority: 0 });
-    }, "Road " + id + " added. Draw another road or switch back to Select.");
+    }, "Road “" + id + "” added. Draw another road or switch back to Select.");
     select("road", id);
     return;
   }
@@ -603,7 +603,7 @@ function syncExampleSelect() {
   }
   let desired;
   if (pendingExample !== null && (pendingExample !== "" || builtin < 0)) desired = pendingExample;
-  else desired = builtin >= 0 ? String(builtin) : "0";
+  else desired = builtin >= 0 ? String(builtin) : "";
   sel.value = desired;
   if (sel.selectedIndex < 0) sel.selectedIndex = 0;
 }
@@ -1714,7 +1714,7 @@ async function deleteSelected() {
         p.first = first;
         return true;
       });
-    }, "Road " + id + " deleted. Run reset.");
+    }, "Road “" + id + "” deleted. Run reset.");
     select();
     return;
   }
