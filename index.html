@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mixed Traffic Workbench — Continuous-Space Microsimulation</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="mixed.js"></script>
+  <script defer src="view.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ============================ Header ============================ -->
+  <header class="app-header" id="appHeader">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="1" y="1" width="26" height="26" rx="3" fill="#0d6e6a"/>
+        <path d="M9 4 L4 24 M19 4 L24 24" stroke="#fff" stroke-width="1.6" fill="none" opacity=".9"/>
+        <path d="M14 6v3M14 12v3M14 18v3" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 1.5"/>
+        <rect x="12.2" y="9" width="3.6" height="5.6" rx="1" fill="#ffd166"/>
+      </svg>
+      <h1>Mixed Traffic <span>Workbench</span></h1>
+      <span class="brand-tag" title="Independent research prototype — not PTV Vissim">Engineering prototype</span>
+    </div>
+    <div class="header-project" title="Current project">
+      <span class="hp-label">Project</span>
+      <span class="hp-name" id="projectName">—</span>
+    </div>
+    <div class="header-scenario">
+      <label class="scenario-picker" title="Choose one of the built-in demonstration scenarios">
+        <span>Scenario</span>
+        <select id="examples" aria-label="Example scenario"></select>
+      </label>
+      <button id="loadExample" type="button" class="btn" title="Load the selected scenario and fit the network">Load</button>
+      <button id="library" type="button" class="btn" title="Open the scenario library (File → Scenario library…)">Scenario library…</button>
+    </div>
+  </header>
+
+  <!-- ============================ Menu bar ============================ -->
+  <nav class="menubar" id="menubar" role="menubar" aria-label="Application menu">
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="file" aria-haspopup="true" aria-expanded="false">File</button>
+      <div class="menu-popup" data-popup="file" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi" data-cmd="new">New blank scenario…<span class="mi-key">Alt+N</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="demo">Load demo scenario</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="library">Scenario library…</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="save">Save locally<span class="mi-key">Ctrl+S</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="load">Load local copy</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="import">Import JSON…</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="export">Export JSON</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="csv">Export metrics CSV</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="edit" aria-haspopup="true" aria-expanded="false">Edit</button>
+      <div class="menu-popup" data-popup="edit" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi" data-cmd="focus-scenario">Edit scenario settings…</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="add-route">Add vehicle input / route</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="add-obstacle">Add obstacle to selected road</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="delete-selected">Delete selected object<span class="mi-key">Del</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="deselect">Deselect<span class="mi-key">Esc</span></button>
+      </div>
+    </div>
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="network" aria-haspopup="true" aria-expanded="false">Network</button>
+      <div class="menu-popup" data-popup="network" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi" data-cmd="tool-select">Select tool<span class="mi-key">V</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="tool-road">Draw road<span class="mi-key">R</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="add-junction">Add junction<span class="mi-key">J</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="tool-pan">Pan<span class="mi-key">H</span></button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="zoom-in">Zoom in<span class="mi-key">+</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="zoom-out">Zoom out<span class="mi-key">−</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="fit">Fit network<span class="mi-key">F</span></button>
+      </div>
+    </div>
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="traffic" aria-haspopup="true" aria-expanded="false">Traffic</button>
+      <div class="menu-popup" data-popup="traffic" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi" data-cmd="add-route">Add vehicle input / route</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="add-obstacle">Add obstacle to selected road</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="signals">Configure traffic signals</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="mode-mixed" data-check="mode" data-arg="mixed">Non-lane-based (Indian mixed traffic)</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="mode-lane" data-check="mode" data-arg="lane">Lane-based</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="compare">Compare lane-based vs non-lane-based</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="simulation" aria-haspopup="true" aria-expanded="false">Simulation</button>
+      <div class="menu-popup" data-popup="simulation" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi" data-cmd="run">Run / Pause / Resume<span class="mi-key">Space</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="step">Single step (0.1 s)<span class="mi-key">.</span></button>
+        <button type="button" role="menuitem" class="mi" data-cmd="stop">Stop</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="reset">Reset run</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="set-speed" data-check="speed" data-arg="0.5">Speed 0.5×</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="set-speed" data-check="speed" data-arg="1">Speed 1×</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="set-speed" data-check="speed" data-arg="2">Speed 2×</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="set-speed" data-check="speed" data-arg="5">Speed 5×</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="set-speed" data-check="speed" data-arg="10">Speed 10×</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="set-speed" data-check="speed" data-arg="20">Speed 20×</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="compare">Compare both modes</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="view" aria-haspopup="true" aria-expanded="false">View</button>
+      <div class="menu-popup" data-popup="view" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="view-network" data-check="view" data-arg="network">Network workspace<span class="mi-key">1</span></button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="view-analytics" data-check="view" data-arg="analytics">Analytics workspace<span class="mi-key">2</span></button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="view-compare" data-check="view" data-arg="compare">Comparison workspace<span class="mi-key">3</span></button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="layer" data-check="layer" data-arg="heat">Congestion heat</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="layer" data-check="layer" data-arg="area">Area occupancy labels</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="layer" data-check="layer" data-arg="zones">Junction conflict zones</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="layer" data-check="layer" data-arg="trails">Vehicle trails</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="layer" data-check="layer" data-arg="heading">Heading lines</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="layer" data-check="layer" data-arg="gaps">Gap boxes</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="layer" data-check="layer" data-arg="speedColor">Speed colour mode</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="toggle-left" data-check="sidebar">Network Explorer</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="toggle-right" data-check="sidebar">Properties Inspector</button>
+        <button type="button" role="menuitem" class="mi mi-check" data-cmd="toggle-legend" data-check="legend">Vehicle legend</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="fit">Fit network<span class="mi-key">F</span></button>
+      </div>
+    </div>
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="results" aria-haspopup="true" aria-expanded="false">Results</button>
+      <div class="menu-popup" data-popup="results" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi" data-cmd="view-analytics">Open analytics workspace</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="view-compare">Open comparison workspace</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="compare">Run lane vs non-lane comparison</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="csv">Export metrics CSV</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button type="button" class="menu-trigger" data-menu="help" aria-haspopup="true" aria-expanded="false">Help</button>
+      <div class="menu-popup" data-popup="help" role="menu" hidden>
+        <button type="button" role="menuitem" class="mi" data-cmd="help-guide">Quick guide</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="help-shortcuts">Tools &amp; keyboard shortcuts</button>
+        <button type="button" role="menuitem" class="mi" data-cmd="help-model">Model notes &amp; limitations</button>
+        <div class="mi-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="mi" data-cmd="help-about">About Mixed Traffic Workbench</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============================ Toolbar ============================ -->
+  <div class="toolbar" id="toolbar" role="toolbar" aria-label="Network and simulation toolbar">
+    <div class="tb-group" id="tools" aria-label="Editing tools">
+      <button type="button" class="tb-btn" data-tool="select" aria-pressed="true" title="Select objects on the canvas or in the explorer (V)">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l9.2 4.4-4 1.1-1.1 4z" fill="currentColor"/></svg><span class="tb-label">Select</span>
+      </button>
+      <button type="button" class="tb-btn" data-tool="road" aria-pressed="false" title="Draw a road: click a start point and an end point; click near a junction to attach (R)">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 13.5L6.6 2.5M11.4 13.5L8.8 2.5M8 4.2v1.7M8 8v1.7M8 11.8v.9" stroke="currentColor" stroke-width="1.4" fill="none"/></svg><span class="tb-label">Draw road</span>
+      </button>
+      <button type="button" class="tb-btn" id="addJunction" title="Add a junction at the centre of the view; attach roads to it with Draw road (J)">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8v5M8 9.2v5M1.8 8h5M9.2 8h5" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg><span class="tb-label">Add junction</span>
+      </button>
+      <button type="button" class="tb-btn" id="signalsBtn" title="Select a junction with two or more incoming roads and open its fixed-time signal settings">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="1.5" width="6" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="4.6" r="1.15" fill="#d64545"/><circle cx="8" cy="8" r="1.15" fill="#e0a422"/><circle cx="8" cy="11.4" r="1.15" fill="#2c9c6a"/></svg><span class="tb-label">Signals</span>
+      </button>
+      <button type="button" class="tb-btn" id="route" title="Add a vehicle input / route and edit its path, demand and composition (N)">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5h5.2a2.6 2.6 0 000-5.2H6.3M6.3 7.3l1.6-1.6M6.3 7.3l1.6 1.6M8.2 12.5h5.3" stroke="currentColor" stroke-width="1.4" fill="none"/></svg><span class="tb-label">Add route</span>
+      </button>
+      <button type="button" class="tb-btn" id="obstacle" disabled title="Add an obstacle at mid-road on the selected road">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2L13.4 13H2.6z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.2 7.4h3.6M5.1 10.2h5.8" stroke="currentColor" stroke-width="1.3"/></svg><span class="tb-label">Add obstacle</span>
+      </button>
+    </div>
+    <span class="tb-sep" aria-hidden="true"></span>
+    <div class="tb-group" aria-label="View tools">
+      <button type="button" class="tb-btn" data-tool="pan" aria-pressed="false" title="Pan the view by dragging (H); the middle mouse button pans in any tool">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M1.5 8h13M8 1.5L6.2 3.4M8 1.5l1.8 1.9M8 14.5l-1.8-1.9M8 14.5l1.8-1.9M1.5 8l1.9-1.8M1.5 8l1.9 1.8M14.5 8l-1.9-1.8M14.5 8l-1.9 1.8" stroke="currentColor" stroke-width="1.3" fill="none"/></svg><span class="tb-label">Pan</span>
+      </button>
+      <button type="button" class="tb-btn tb-icon" id="zoomIn" title="Zoom in (+)" aria-label="Zoom in">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5l3.4 3.4M7 4.8v4.4M4.8 7h4.4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+      </button>
+      <button type="button" class="tb-btn tb-icon" id="zoomOut" title="Zoom out (−)" aria-label="Zoom out">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5l3.4 3.4M4.8 7h4.4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+      </button>
+      <button type="button" class="tb-btn" id="fit" title="Fit and centre the whole road network in the view (F)">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><span class="tb-label">Fit</span>
+      </button>
+    </div>
+    <div class="mode-switch" role="radiogroup" aria-label="Lateral movement mode">
+      <span class="mode-switch-label">Lateral movement</span>
+      <label class="mode-opt" title="Vehicles stay in lane centres of the same roads; all other inputs are identical.">
+        <input type="radio" name="lateralMode" id="mode-lane" value="lane"><span>Lane-based</span>
+      </label>
+      <label class="mode-opt" title="Vehicles move continuously across the carriageway, filter through lateral gaps and share road space.">
+        <input type="radio" name="lateralMode" id="mode-mixed" value="mixed" checked><span>Non-lane-based <em>(Indian mixed traffic)</em></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- ============================ Workbench ============================ -->
+  <div class="workbench" id="workbench">
+
+    <!-- Left sidebar: Network Explorer -->
+    <aside class="sidebar sidebar-left" id="sidebarLeft" aria-label="Network Explorer">
+      <button type="button" class="rail-btn" id="expandLeft" title="Show Network Explorer" hidden>Network Explorer</button>
+      <div class="sidebar-inner">
+        <div class="sidebar-head">
+          <span class="sidebar-title">Network Explorer</span>
+          <button type="button" class="icon-btn" id="collapseLeft" title="Collapse Network Explorer" aria-label="Collapse Network Explorer">
+            <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5L5 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          </button>
+        </div>
+        <div class="sidebar-body explorer" id="explorer">
+
+          <details class="exp-section" data-section="roads" open>
+            <summary><span class="exp-name">Road network</span><span class="count" id="countRoads">0</span></summary>
+            <div class="exp-body">
+              <div id="roads" class="list"></div>
+              <p class="small muted" id="roadsEmpty" hidden>No roads yet. Choose <b>Draw road</b> in the toolbar, then click a start and an end point on the canvas.</p>
+            </div>
+          </details>
+
+          <details class="exp-section" data-section="junctions" open>
+            <summary><span class="exp-name">Junctions</span><span class="count" id="countJunctions">0</span></summary>
+            <div class="exp-body">
+              <div id="junctions" class="list"></div>
+              <p class="small muted" id="junctionsEmpty" hidden>No junctions yet. Use <b>Add junction</b> or attach roads to the same endpoint.</p>
+            </div>
+          </details>
+
+          <details class="exp-section" data-section="demand">
+            <summary><span class="exp-name">Traffic demand</span><span class="count" id="countDemand">0</span></summary>
+            <div class="exp-body">
+              <dl class="mini-stats" id="demandSummary">
+                <dt>Scheduled rate</dt><dd id="demandScheduled">0 veh/h</dd>
+                <dt>Generated</dt><dd id="demandGenerated">0</dd>
+                <dt>Entered network</dt><dd id="demandEntered">0</dd>
+                <dt>Waiting to enter</dt><dd id="demandPending">0</dd>
+              </dl>
+              <div id="demandList" class="list"></div>
+              <p class="small muted" id="demandEmpty" hidden>No demand yet. Select <b>Add route</b> to create a vehicle input.</p>
+            </div>
+          </details>
+
+          <details class="exp-section" data-section="routes">
+            <summary><span class="exp-name">Vehicle routes</span><span class="count" id="countRoutes">0</span></summary>
+            <div class="exp-body">
+              <div id="routes" class="list"></div>
+              <p class="small muted" id="routesEmpty" hidden>No routes yet.</p>
+              <button type="button" class="btn btn-block btn-small" id="addRouteSide" title="Add a vehicle input / route (N)">＋ Add route / vehicle input</button>
+            </div>
+          </details>
+
+          <details class="exp-section" data-section="fleet" open>
+            <summary><span class="exp-name">Vehicle composition</span><span class="count" id="countFleet">9</span></summary>
+            <div class="exp-body">
+              <p class="small muted">Nine editable vehicle classes. Select a class to edit its dimensions and behaviour; default route shares are shown in the share column.</p>
+              <div id="fleet" class="list fleet-list"></div>
+            </div>
+          </details>
+
+          <details class="exp-section" data-section="signals">
+            <summary><span class="exp-name">Traffic signals</span><span class="count" id="countSignals">0</span></summary>
+            <div class="exp-body">
+              <div id="signals" class="list"></div>
+              <p class="small muted" id="signalsEmpty">No fixed-time signals. Select a junction with two or more incoming roads to add one.</p>
+            </div>
+          </details>
+
+          <details class="exp-section" data-section="obstacles">
+            <summary><span class="exp-name">Roadside obstacles</span><span class="count" id="countObstacles">0</span></summary>
+            <div class="exp-body">
+              <div id="obstacles" class="list"></div>
+              <p class="small muted" id="obstaclesEmpty">No obstacles. Select a road, then choose <b>Add obstacle</b> in the toolbar or the Traffic menu.</p>
+            </div>
+          </details>
+
+          <details class="exp-section" data-section="layers" open>
+            <summary><span class="exp-name">Visualisation layers</span><span class="count" id="countLayers">7</span></summary>
+            <div class="exp-body layers">
+              <label title="Tint road surfaces by the share of stopped vehicles"><input type="checkbox" id="heat" checked> Congestion heat</label>
+              <label title="Append the current area occupancy percentage to road labels"><input type="checkbox" id="area"> Area occupancy labels</label>
+              <label title="Draw junction connector paths and sampled conflict zones"><input type="checkbox" id="zones" checked> Junction conflict zones</label>
+              <label title="Draw recent vehicle trajectories"><input type="checkbox" id="trails" checked> Vehicle trails</label>
+              <label title="Draw a short heading line on each vehicle"><input type="checkbox" id="heading" checked> Heading lines</label>
+              <label title="Draw the physical gap and side-clearance envelope around each vehicle"><input type="checkbox" id="gaps"> Gap boxes</label>
+              <label title="Colour vehicles by current speed instead of vehicle class"><input type="checkbox" id="speedColor"> Speed colour mode</label>
+            </div>
+          </details>
+        </div>
+      </div>
+    </aside>
+
+    <div class="resizer" id="resizerLeft" title="Drag to resize Network Explorer" role="separator" aria-orientation="vertical" aria-label="Resize Network Explorer"></div>
+
+    <!-- Centre: tabbed workspaces -->
+    <div class="center" id="center">
+      <div class="doc-tabs" role="tablist" aria-label="Workspace views">
+        <button type="button" class="doc-tab" id="tab-network" data-view="network" role="tab" aria-selected="true" aria-controls="view-network" title="Network workspace (1)">
+          <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13c3-6 9-6 12-10M2 13l4-1.2M14 3l-1.4 4.2" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>Network
+        </button>
+        <button type="button" class="doc-tab" id="tab-analytics" data-view="analytics" role="tab" aria-selected="false" aria-controls="view-analytics" title="Analytics workspace (2)">
+          <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5V9M6.2 13.5V5.5M9.9 13.5V8M13.6 13.5V3" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Analytics
+        </button>
+        <button type="button" class="doc-tab" id="tab-compare" data-view="compare" role="tab" aria-selected="false" aria-controls="view-compare" title="Comparison workspace (3)">
+          <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="5" height="10" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="3" width="5" height="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Compare modes
+        </button>
+        <span class="doc-tabs-spacer"></span>
+        <span class="doc-context" id="docContext" title="Current scenario and run state">—</span>
+      </div>
+
+      <!-- Network canvas workspace -->
+      <section class="view view-network" id="view-network" role="tabpanel" aria-labelledby="tab-network">
+        <div class="stage" id="stage">
+          <canvas id="network" tabindex="0" aria-label="Road network canvas. Select objects on the canvas or in the Network Explorer; pan with the middle mouse button or the Pan tool; zoom with the wheel."></canvas>
+          <div class="overlay overlay-tl">
+            <span class="mode-badge" id="modeBadge"><i></i><span id="modeBadgeText">Non-lane-based · Indian mixed traffic</span></span>
+            <span class="tool-hint" id="hint">Select a road, junction, vehicle, obstacle or fleet class.</span>
+          </div>
+          <div class="overlay overlay-tr legend-panel" id="legendPanel">
+            <button type="button" class="legend-head" id="legendToggle" aria-expanded="true" title="Collapse or expand the vehicle legend">
+              <span>Vehicle legend</span><span class="legend-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="legend-body" id="legendBody">
+              <div id="classLegend" class="class-legend"></div>
+              <div id="speedLegend" class="speed-legend" hidden><span>Slow</span><i></i><span>Fast</span><small>Speed colour mode</small></div>
+              <div class="legend-keys">
+                <span><i class="key key-obstacle"></i>Obstacle</span>
+                <span><i class="key key-connector"></i>Junction connector</span>
+                <span><i class="key key-conflict"></i>Conflict zone</span>
+              </div>
+            </div>
+          </div>
+          <div class="overlay overlay-bl scale-wrap">
+            <div id="scale" class="scale"></div>
+            <span id="gridLabel" class="grid-label">Grid —</span>
+          </div>
+          <div class="overlay overlay-br zoom-cluster">
+            <button type="button" class="stage-btn" data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+            <button type="button" class="stage-btn" data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">＋</button>
+            <button type="button" class="stage-btn" data-zoom="fit" title="Fit network (F)" aria-label="Fit network">
+              <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics workspace -->
+      <section class="view view-scroll" id="view-analytics" role="tabpanel" aria-labelledby="tab-analytics" hidden>
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Analytics workspace</h2>
+            <p class="view-sub" id="analyticsContext">—</p>
+          </div>
+          <div class="view-actions">
+            <button id="csv" type="button" class="btn" title="Download metric history rows plus the latest snapshot as CSV">Export metrics CSV</button>
+          </div>
+        </div>
+        <div class="notice">Synthetic simulation results from this workbench — <b>not calibrated field observations</b>. Detailed metrics update while a run advances and are sampled every simulated second.</div>
+
+        <div class="analytics-top">
+          <section class="panel chart-panel">
+            <h3>Network over time</h3>
+            <canvas id="chart" aria-label="Chart of active vehicles and stopped queue against simulated time"></canvas>
+            <p class="panel-note">Active vehicles and stopped queue (vehicles with speed below 0.5 m/s), sampled every simulated second.</p>
+          </section>
+          <section class="panel">
+            <h3>Run snapshot</h3>
+            <div class="kpi-grid" id="analyticsKpis">
+              <div class="kpi"><span>Active vehicles</span><b id="kpiActive">0</b></div>
+              <div class="kpi"><span>Completed trips</span><b id="kpiCompleted">0</b></div>
+              <div class="kpi"><span>Average speed</span><b id="kpiSpeed">—</b></div>
+              <div class="kpi"><span>Queue length</span><b id="kpiQueue">0 m</b></div>
+              <div class="kpi"><span>Average delay</span><b id="kpiDelay">—</b></div>
+              <div class="kpi"><span>Throughput</span><b id="kpiThroughput">—</b></div>
+            </div>
+            <p class="panel-note" id="analyticsState">Idle. Press Run in the control bar below.</p>
+          </section>
+        </div>
+
+        <div id="metrics" class="metric-groups">
+          <section class="panel metric-panel"><h3>Traffic flow</h3><dl class="metric-list" data-group="flow"></dl></section>
+          <section class="panel metric-panel"><h3>Vehicle performance</h3><dl class="metric-list" data-group="performance"></dl></section>
+          <section class="panel metric-panel"><h3>Heterogeneous traffic</h3><dl class="metric-list" data-group="hetero"></dl></section>
+          <section class="panel metric-panel"><h3>Safety</h3><dl class="metric-list" data-group="safety"></dl></section>
+        </div>
+
+        <div class="analytics-two">
+          <section class="panel">
+            <h3>Vehicle-class performance</h3>
+            <div class="table-wrap">
+              <table class="data-table" id="classTable">
+                <thead><tr><th>Class</th><th>In</th><th>Out</th><th>Active</th><th>km/h</th><th>Delay s</th><th title="Mean lateral offset from the road centre line">Lat. m</th></tr></thead>
+                <tbody id="classes"></tbody>
+              </table>
+            </div>
+            <p class="panel-note">In = entered network, Out = completed trips, Active = vehicles currently on the network. Lat. is the time-sampled mean lateral offset for the class.</p>
+          </section>
+          <section class="panel">
+            <h3>Speed and lateral distributions</h3>
+            <p id="bins" class="bins"></p>
+            <div class="hist-wrap">
+              <div class="hist-block"><h4>Active speed (km/h)</h4><div id="histSpeed" class="hist"></div></div>
+              <div class="hist-block"><h4>Lateral position (left → right fifths)</h4><div id="histLateral" class="hist"></div></div>
+            </div>
+            <p class="panel-note">Lateral spread, mean offset and the width distribution are the engine's measured indicators of filtering and road-space sharing. An explicit overtake counter is not part of the engine metrics.</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- Comparison workspace -->
+      <section class="view view-scroll" id="view-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Lane-based vs non-lane-based comparison</h2>
+            <p class="view-sub">Runs the current scenario twice with identical geometry, demand, composition, fleet, signals, duration, seed and arrival schedule; only lateral freedom differs.</p>
+          </div>
+          <div class="view-actions">
+            <button id="compare" type="button" class="btn primary" title="Run both lateral modes on the current scenario">Compare both modes</button>
+          </div>
+        </div>
+        <div class="notice">Synthetic simulation results from this workbench's engine — <b>not calibrated field observations</b>.</div>
+        <p id="comparison" class="compare-status" role="status">Runs the current scenario twice with identical roads, demand, composition, fleet, signals, seed and arrival schedule; only lateral freedom differs.</p>
+
+        <div id="compareBody" hidden>
+          <section class="panel">
+            <h3>Shared scenario configuration</h3>
+            <div id="compareConfig" class="config-grid"></div>
+          </section>
+          <section class="panel">
+            <h3>Visual comparison</h3>
+            <div id="compareCharts" class="compare-charts"></div>
+          </section>
+          <section class="panel">
+            <h3>Full metric comparison</h3>
+            <div class="table-wrap">
+              <table class="data-table" id="comparisonTable">
+                <thead><tr><th>Metric</th><th>Lane-based</th><th>Non-lane-based</th><th>Absolute difference</th><th>% difference</th></tr></thead>
+                <tbody id="comparisonRows"><tr><td colspan="5">No comparison yet. Choose “Compare both modes” to run this scenario in both lateral modes.</td></tr></tbody>
+              </table>
+            </div>
+            <p class="panel-note">Absolute difference = non-lane-based − lane-based. % difference = absolute difference ÷ lane-based value × 100, shown only where the lane-based base is non-zero and a relative change is meaningful (not for Minimum TTC or Lateral spread).</p>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <div class="resizer" id="resizerRight" title="Drag to resize Properties Inspector" role="separator" aria-orientation="vertical" aria-label="Resize Properties Inspector"></div>
+
+    <!-- Right sidebar: Properties Inspector -->
+    <aside class="sidebar sidebar-right" id="sidebarRight" aria-label="Properties Inspector">
+      <button type="button" class="rail-btn" id="expandRight" title="Show Properties Inspector" hidden>Properties</button>
+      <div class="sidebar-inner">
+        <div class="sidebar-head">
+          <span class="sidebar-title">Properties Inspector</span>
+          <button type="button" class="icon-btn" id="collapseRight" title="Collapse Properties Inspector" aria-label="Collapse Properties Inspector">
+            <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.5L11 8l-4.5 4.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          </button>
+        </div>
+        <div class="sidebar-body inspector" id="inspector">
+
+          <details class="insp-group" id="grpLive" open>
+            <summary><span>Live summary</span><span class="badge" id="liveState">Idle</span></summary>
+            <div class="live-grid">
+              <div class="live-cell" title="Vehicles currently on the network"><span>Active</span><b id="liveActive">0</b></div>
+              <div class="live-cell" title="Completed trips (vehicles that left the network)"><span>Completed</span><b id="liveCompleted">0</b></div>
+              <div class="live-cell" title="Mean speed of vehicles currently on the network"><span>Avg speed</span><b id="liveSpeed">—</b></div>
+              <div class="live-cell" title="Longest contiguous stopped queue on any road"><span>Queue length</span><b id="liveQueue">0 m</b></div>
+              <div class="live-cell" title="Mean free-flow delay of completed trips"><span>Avg delay</span><b id="liveDelay">—</b></div>
+              <div class="live-cell" title="Exit rate since simulation start"><span>Throughput</span><b id="liveThroughput">—</b></div>
+            </div>
+            <button type="button" class="link-btn" id="openAnalytics" title="Open the full Analytics workspace (2)">Open full analytics →</button>
+          </details>
+
+          <details class="insp-group" id="grpScenario" open>
+            <summary><span>Scenario settings</span><span class="muted" id="scenarioModeMini">Non-lane</span></summary>
+            <form id="scenario" autocomplete="off">
+              <label>Name <input name="name" required maxlength="80"></label>
+              <div class="field-row">
+                <label>Seed <input name="seed" type="number" min="0" max="4294967295" step="1" required></label>
+                <label>Duration (s) <input name="duration" type="number" min="1" max="7200" step="1" required></label>
+              </div>
+              <button type="submit" class="btn btn-block">Apply scenario</button>
+              <p class="small muted">Seed drives arrival and vehicle variation; duration up to 7200 s. Applying resets the run.</p>
+            </form>
+          </details>
+
+          <details class="insp-group" id="grpObject" open>
+            <summary><span>Object properties</span><span class="badge" id="objectBadge">None</span></summary>
+            <label class="object-picker">Object <select id="objects" aria-label="Select object"></select></label>
+            <div id="properties"></div>
+          </details>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ============================ Simulation control bar ============================ -->
+  <footer class="simbar" id="simbar" aria-label="Simulation controls">
+    <div class="sim-controls">
+      <button id="run" type="button" class="btn primary sim-run" title="Run or pause the simulation (Space)">
+        <svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z" fill="currentColor"/></svg><span>Run</span>
+      </button>
+      <button id="step" type="button" class="btn" title="Advance exactly one simulation tick (0.1 s) while paused or idle">Step +0.1 s</button>
+      <button id="stop" type="button" class="btn" title="Stop the run and keep results for export" disabled>Stop</button>
+      <button id="reset" type="button" class="btn" title="Reset the run to 0 s using the current scenario">Reset</button>
+    </div>
+    <div class="sim-progress">
+      <div class="sim-time" title="Elapsed simulation time / total duration">
+        <output id="clock">0.0 s</output><span class="time-total">/ <span id="totalDuration">240</span> s</span>
+      </div>
+      <progress id="progress" aria-label="Run progress" value="0" max="240"></progress>
+      <span class="pct" id="progressPct">0%</span>
+      <span class="state-chip" id="runState" data-state="idle">Idle</span>
+    </div>
+    <div class="sim-speed">
+      <label title="Simulation speed multiplier: simulated seconds per real second">Speed
+        <select id="speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="5">5×</option>
+          <option value="10">10×</option>
+          <option value="20">20×</option>
+        </select>
+      </label>
+    </div>
+  </footer>
+
+  <!-- ============================ Status bar ============================ -->
+  <footer class="statusbar" id="statusbar" role="contentinfo">
+    <p id="status" role="status" aria-live="polite" title=""></p>
+    <div class="status-items">
+      <span class="sb-item" title="Active lateral-movement mode"><span class="sb-k">Mode</span><b id="sbMode">Non-lane (mixed)</b></span>
+      <span class="sb-item" title="Vehicles currently on the network"><span class="sb-k">Active</span><b id="sbActive">0</b></span>
+      <span class="sb-item" title="Completed trips"><span class="sb-k">Completed</span><b id="sbCompleted">0</b></span>
+      <span class="sb-item" title="Body overlaps between vehicles or obstacles, sampled by the UI safety audit on each refresh. Every-tick overlap and boundary checks are covered by the automated tests."><span class="sb-k">Collisions</span><b id="sbCollisions">0</b></span>
+      <span class="sb-item" title="Vehicles outside their road boundary limit, sampled by the UI safety audit on each refresh."><span class="sb-k">Boundary</span><b id="sbBoundary">0</b></span>
+      <span class="sb-item" title="Currently selected object"><span class="sb-k">Selected</span><b id="sbSelected">None</b></span>
+      <span class="sb-item" title="Simulation run state"><span class="sb-k">State</span><b id="sbState">Idle</b></span>
+    </div>
+  </footer>
+</div>
+
+<!-- ============================ Scenario library modal ============================ -->
+<div class="modal-backdrop" id="libraryBackdrop" hidden>
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+    <div class="modal-head">
+      <h2 id="libraryTitle">Scenario library</h2>
+      <button type="button" class="icon-btn modal-close" data-close="libraryBackdrop" title="Close" aria-label="Close scenario library">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="small muted">Built-in synthetic demonstration scenarios. Loading a scenario replaces the current scenario and resets the run.</p>
+      <div id="libraryList" class="library-list"></div>
+      <div class="library-actions">
+        <button id="blank" type="button" class="btn" title="Start an empty network and draw your own roads">New blank scenario</button>
+        <button id="demo" type="button" class="btn" title="Load the first demonstration scenario">Load demo</button>
+        <span class="spacer"></span>
+        <button id="save" type="button" class="btn" title="Save the current scenario in this browser (Ctrl+S)">Save locally</button>
+        <button id="load" type="button" class="btn" title="Load the scenario saved in this browser">Load local copy</button>
+        <button id="import" type="button" class="btn" title="Import a scenario JSON file (max 2 MB)">Import JSON…</button>
+        <button id="export" type="button" class="btn" title="Download the current scenario as JSON">Export JSON</button>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ Help modal ============================ -->
+<div class="modal-backdrop" id="helpBackdrop" hidden>
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-head">
+      <h2 id="helpTitle">Mixed Traffic Workbench help</h2>
+      <button type="button" class="icon-btn modal-close" data-close="helpBackdrop" title="Close" aria-label="Close help">✕</button>
+    </div>
+    <div class="help-tabs" role="tablist" aria-label="Help topics">
+      <button type="button" class="help-tab" data-help="guide" role="tab">Quick guide</button>
+      <button type="button" class="help-tab" data-help="shortcuts" role="tab">Tools &amp; shortcuts</button>
+      <button type="button" class="help-tab" data-help="model" role="tab">Model notes</button>
+      <button type="button" class="help-tab" data-help="about" role="tab">About</button>
+    </div>
+    <div class="modal-body help-body">
+      <section data-help-panel="guide">
+        <h3>Quick guide</h3>
+        <ol>
+          <li><b>Choose a scenario</b> from the header picker or <b>Scenario library…</b>, then press <b>Load</b>. The network is fitted and centred automatically.</li>
+          <li><b>Pick a lateral mode</b> in the toolbar: <b>Lane-based</b> or <b>Non-lane-based (Indian mixed traffic)</b>. Both modes use identical roads, demand, composition, seed and arrival schedule.</li>
+          <li><b>Run, pause, step or reset</b> from the control bar that is always visible at the bottom. Use the speed selector (0.5× to 20×) to fast-forward.</li>
+          <li><b>Inspect objects</b> by clicking a road, junction, vehicle or obstacle on the canvas, or by using the Network Explorer and the Object list in the Properties Inspector.</li>
+          <li><b>Edit the network</b>: Draw road (click start and end; click near a junction to snap), Add junction, Signals, Add route, Add obstacle. Editing is disabled while a run is active — pause or stop first.</li>
+          <li><b>Review results</b> in the Analytics tab (detailed metrics, class table, distributions, CSV export) and the Compare modes tab (lane-based vs non-lane-based on identical inputs).</li>
+        </ol>
+      </section>
+      <section data-help-panel="shortcuts" hidden>
+        <h3>Tools &amp; keyboard shortcuts</h3>
+        <table class="data-table help-table">
+          <thead><tr><th>Action</th><th>How</th></tr></thead>
+          <tbody>
+            <tr><td>Select / Draw road / Add junction / Pan</td><td>Toolbar, or keys <b>V</b> / <b>R</b> / <b>J</b> / <b>H</b></td></tr>
+            <tr><td>Pan the canvas</td><td>Pan tool + drag, or middle mouse button drag in any tool</td></tr>
+            <tr><td>Zoom</td><td>Mouse wheel (anchored at pointer) or <b>+</b> / <b>−</b> keys</td></tr>
+            <tr><td>Fit network</td><td><b>F</b> or the Fit button</td></tr>
+            <tr><td>Run / Pause / Resume</td><td><b>Space</b> or the Run button</td></tr>
+            <tr><td>Single step (0.1 s)</td><td><b>.</b> or Step +0.1 s</td></tr>
+            <tr><td>Workspace tabs</td><td>Keys <b>1</b> Network, <b>2</b> Analytics, <b>3</b> Compare</td></tr>
+            <tr><td>Deselect / close dialog</td><td><b>Esc</b></td></tr>
+            <tr><td>Delete selected object</td><td><b>Del</b> (asks for confirmation; roads with routes and junctions with roads cannot be deleted)</td></tr>
+            <tr><td>Save locally</td><td><b>Ctrl+S</b></td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">Shortcuts are ignored while typing in a form field or when a dialog is open.</p>
+      </section>
+      <section data-help-panel="model" hidden>
+        <h3>Model notes &amp; limitations</h3>
+        <ul>
+          <li><b>Geometry:</b> directed roads with a start/end width, bend, lane count, median and markings. The canvas draws the same carriageway, median, connector, stop-line and conflict-zone geometry the engine uses; lane markings are visual and do not restrict movement in non-lane-based mode.</li>
+          <li><b>Motion:</b> IDM-style following with reaction time, continuous lateral gap scoring, rate-limited lateral speed, swept-overlap collision checks and road-boundary limits. Lane-based mode fixes vehicles to lane centres.</li>
+          <li><b>Junctions &amp; signals:</b> movement-level conflict zones for every incoming→outgoing road pair; unsignalised priority and gap acceptance; fixed-time two-group signals with amber and all-red.</li>
+          <li><b>Safety indicators:</b> the status bar's Collisions and Boundary values come from a live UI overlap/boundary audit sampled on each refresh. The automated test suite performs every-tick overlap, boundary, non-finite and red stop-line checks.</li>
+          <li><b>Calibration:</b> vehicle parameters and scenarios are synthetic defaults. Results are useful for comparing model behaviour and relative differences, not for predicting a specific real junction without field calibration and validation.</li>
+          <li><b>Independence:</b> this is an independent engineering prototype informed by public PTV Vissim documentation and Indian traffic research. It is not PTV Vissim, contains no proprietary code or assets, and does not claim numerical equivalence.</li>
+        </ul>
+      </section>
+      <section data-help-panel="about" hidden>
+        <h3>About Mixed Traffic Workbench</h3>
+        <p>A browser-based microscopic traffic simulator for heterogeneous, non-lane-based traffic. It runs entirely in the page with classic scripts and no install step, build process, backend or external dependency.</p>
+        <table class="data-table help-table">
+          <thead><tr><th>Component</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr><td>engine.js</td><td>Legacy lane engine, base validation, signal timing and shared metrics; unchanged</td></tr>
+            <tr><td>mixed.js</td><td>Continuous-space engine: Model, geometry helpers, 9 vehicle classes, junctions, obstacles; unchanged</td></tr>
+            <tr><td>view.js</td><td>Canvas renderer, inspectors, class table, comparison workspace</td></tr>
+            <tr><td>app.js</td><td>State, menus, tools, run control, live metrics, storage and export</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">Project documentation: README.md, VISSIM-Technical-Report.md, Simulation-Architecture.md, Calibration-and-Validation.md, Implementation-Report.md, UI-Redesign-Report.md.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ Confirmation modal ============================ -->
+<div class="modal-backdrop" id="confirmBackdrop" hidden>
+  <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="modal-head">
+      <h2 id="confirmTitle">Confirm action</h2>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="confirmCancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
